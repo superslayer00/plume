@@ -95,4 +95,10 @@ npm run build
 firebase deploy
 ```
 
-Capture de l'écran principal : _à ajouter_
+## Captures
+
+| Accueil | Formulaire et réponse |
+| --- | --- |
+| ![Accueil](docs/plume-accueil.png) | ![Formulaire](docs/plume-formulaire.png) |
+
+Captures prises sur la démo en ligne, en largeur ordinateur (1280 px).
