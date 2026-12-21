@@ -16,6 +16,10 @@ export type ReviewInput = {
   tone: Tone;
 };
 
+export type ReviewField = "businessName" | "rating" | "review";
+
+export type ReviewProblem = { field: ReviewField; message: string };
+
 const TONE_STYLES: Record<Tone, string> = {
   professionnel: "Ton professionnel, poli et posé, sans familiarité.",
   chaleureux:
@@ -23,19 +27,31 @@ const TONE_STYLES: Record<Tone, string> = {
   concis: "Ton direct et concis : une à deux phrases courtes.",
 };
 
-export function validateReview(input: ReviewInput): string | null {
+export function validateReview(input: ReviewInput): ReviewProblem | null {
   if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) {
-    return "Choisissez une note entre 1 et 5 étoiles.";
+    return {
+      field: "rating",
+      message: "Choisissez une note entre 1 et 5 étoiles.",
+    };
   }
   const review = input.review.trim();
   if (review.length < 10) {
-    return "L’avis est trop court (10 caractères minimum).";
+    return {
+      field: "review",
+      message: "L’avis est trop court (10 caractères minimum).",
+    };
   }
   if (review.length > MAX_REVIEW_LENGTH) {
-    return `L’avis est trop long (${MAX_REVIEW_LENGTH} caractères maximum).`;
+    return {
+      field: "review",
+      message: `L’avis est trop long (${MAX_REVIEW_LENGTH} caractères maximum).`,
+    };
   }
   if (input.businessName.trim().length > MAX_NAME_LENGTH) {
-    return `Le nom du commerce est trop long (${MAX_NAME_LENGTH} caractères maximum).`;
+    return {
+      field: "businessName",
+      message: `Le nom du commerce est trop long (${MAX_NAME_LENGTH} caractères maximum).`,
+    };
   }
   return null;
 }

@@ -20,25 +20,37 @@ describe("validateReview", () => {
   });
 
   it("refuse un avis vide ou trop court", () => {
-    expect(validateReview({ ...validInput, review: "   " })).toMatch(/court/);
-    expect(validateReview({ ...validInput, review: "Bof" })).toMatch(/court/);
+    for (const review of ["   ", "Bof"]) {
+      const problem = validateReview({ ...validInput, review });
+      expect(problem?.field).toBe("review");
+      expect(problem?.message).toMatch(/court/);
+    }
   });
 
   it("refuse un avis trop long", () => {
-    expect(
-      validateReview({ ...validInput, review: "a".repeat(2001) }),
-    ).toMatch(/long/);
+    const problem = validateReview({
+      ...validInput,
+      review: "a".repeat(2001),
+    });
+    expect(problem?.field).toBe("review");
+    expect(problem?.message).toMatch(/long/);
   });
 
   it("refuse une note hors de 1 à 5", () => {
-    expect(validateReview({ ...validInput, rating: 0 })).toMatch(/note/);
-    expect(validateReview({ ...validInput, rating: 6 })).toMatch(/note/);
+    for (const rating of [0, 6]) {
+      const problem = validateReview({ ...validInput, rating });
+      expect(problem?.field).toBe("rating");
+      expect(problem?.message).toMatch(/note/);
+    }
   });
 
   it("refuse un nom de commerce trop long", () => {
-    expect(
-      validateReview({ ...validInput, businessName: "a".repeat(81) }),
-    ).toMatch(/nom/);
+    const problem = validateReview({
+      ...validInput,
+      businessName: "a".repeat(81),
+    });
+    expect(problem?.field).toBe("businessName");
+    expect(problem?.message).toMatch(/nom/);
   });
 });
 

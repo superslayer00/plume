@@ -36,6 +36,11 @@ de sa note, puis propose une réponse prête à relire et à copier.
   `generateReply`) avec tests.
 - Interface dans `components/ReplyAssistant.tsx` : formulaire, exemples,
   réponse modifiable et copie.
+- Design system généré avec le skill open source
+  [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) :
+  style suisse minimaliste, palette navy + vert, polices Outfit et Work Sans.
+  Les tokens et règles sont dans `design-system/plume/` (`MASTER.md`,
+  `tokens.css`, `tokens.json`) et repris dans `app/globals.css`.
 - Clé API lue dans `NEXT_PUBLIC_GEMINI_API_KEY` (jamais dans le dépôt) et
   restreinte côté Google Cloud à l'API Generative Language et au domaine du
   site.

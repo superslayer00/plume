@@ -1,21 +1,41 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-display: var(--font-instrument-serif);
-  --font-serif: var(--font-newsreader);
-  --font-mono: var(--font-ibm-plex-mono);
+  --font-heading: var(--font-outfit);
+  --font-body: var(--font-work-sans);
+  --font-sans: var(--font-work-sans);
 
-  --color-paper: #f2ecdf;
-  --color-paper-light: #faf6ec;
-  --color-ink: #1a1713;
-  --color-muted: #6f665a;
-  --color-rule: #cfc4b0;
-  --color-accent: #c2452a;
+  --color-primary: #1e3a5f;
+  --color-on-primary: #ffffff;
+  --color-secondary: #2563eb;
+  --color-on-secondary: #ffffff;
+  --color-accent: #059669;
+  --color-on-accent: #000000;
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-muted: #f1f3f5;
+  --color-muted-foreground: #475569;
+  --color-border: #e4e7eb;
+  --color-destructive: #dc2626;
+  --color-on-destructive: #ffffff;
+  --color-ring: #1e3a5f;
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-newsreader), Georgia, serif;
-  -webkit-font-smoothing: antialiased;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

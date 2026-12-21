@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { generateReply } from "@/lib/gemini";
 import {
   EXAMPLE_REVIEWS,
@@ -8,11 +8,126 @@ import {
   MAX_REVIEW_LENGTH,
   TONES,
   validateReview,
+  type ReviewField,
   type ReviewInput,
+  type ReviewProblem,
   type Tone,
 } from "@/lib/prompt";
 
 const RATINGS = [1, 2, 3, 4, 5];
+
+const FEATURES = [
+  {
+    number: "01",
+    title: "Un avis, une réponse",
+    text: "Collez l’avis reçu et obtenez un brouillon en quelques secondes.",
+  },
+  {
+    number: "02",
+    title: "Trois tons au choix",
+    text: "Professionnel, chaleureux ou concis, selon votre commerce.",
+  },
+  {
+    number: "03",
+    title: "Rien n’est enregistré",
+    text: "Aucun compte. Copiez le texte, ajustez-le, envoyez-le.",
+  },
+];
+
+const FIELD_STYLES =
+  "mt-2 w-full border border-border bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-invalid:border-destructive";
+
+function StarIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+    >
+      <path d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11a.56.56 0 0 0 .47.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 0 0-.18.56l1.28 5.38a.56.56 0 0 1-.84.61l-4.72-2.88a.56.56 0 0 0-.59 0l-4.72 2.89a.56.56 0 0 1-.84-.61l1.28-5.39a.56.56 0 0 0-.18-.56l-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44a.56.56 0 0 0 .47-.35L11.48 3.5Z" />
+    </svg>
+  );
+}
+
+function CopyIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="9" y="9" width="11" height="11" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h8" />
+    </svg>
+  );
+}
+
+function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M5 13l4 4L19 7" />
+    </svg>
+  );
+}
+
+function DocumentIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M7 3h7l4 4v14H7z" />
+      <path d="M14 3v4h4M10 12h5M10 16h5" />
+    </svg>
+  );
+}
+
+function SpinnerIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        stroke="currentColor"
+        strokeWidth="3"
+        className="opacity-25"
+      />
+      <path
+        d="M21 12a9 9 0 0 0-9-9"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export default function ReplyAssistant() {
   const [businessName, setBusinessName] = useState("");
@@ -20,9 +135,22 @@ export default function ReplyAssistant() {
   const [review, setReview] = useState("");
   const [tone, setTone] = useState<Tone>("professionnel");
   const [reply, setReply] = useState("");
+  const [problem, setProblem] = useState<ReviewProblem | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const businessRef = useRef<HTMLInputElement>(null);
+  const firstStarRef = useRef<HTMLInputElement>(null);
+  const reviewRef = useRef<HTMLTextAreaElement>(null);
+
+  const nameProblem = problem?.field === "businessName" ? problem : null;
+  const ratingProblem = problem?.field === "rating" ? problem : null;
+  const reviewProblem = problem?.field === "review" ? problem : null;
+
+  function clearProblem(field: ReviewField) {
+    setProblem((current) => (current?.field === field ? null : current));
+  }
 
   function loadExample(example: ReviewInput) {
     setBusinessName(example.businessName);
@@ -30,18 +158,24 @@ export default function ReplyAssistant() {
     setReview(example.review);
     setTone(example.tone);
     setReply("");
+    setProblem(null);
     setError("");
+    setCopied(false);
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const input: ReviewInput = { businessName, rating, review, tone };
-    const problem = validateReview(input);
-    if (problem) {
-      setError(problem);
+    const found = validateReview(input);
+    if (found) {
+      setProblem(found);
+      if (found.field === "businessName") businessRef.current?.focus();
+      else if (found.field === "review") reviewRef.current?.focus();
+      else firstStarRef.current?.focus();
       return;
     }
 
+    setProblem(null);
     setError("");
     setCopied(false);
     setLoading(true);
@@ -49,7 +183,9 @@ export default function ReplyAssistant() {
       setReply(await generateReply(input));
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Une erreur est survenue. Réessayez.",
+        err instanceof Error
+          ? err.message
+          : "Une erreur est survenue. Réessayez.",
       );
     } finally {
       setLoading(false);
@@ -60,227 +196,355 @@ export default function ReplyAssistant() {
     try {
       await navigator.clipboard.writeText(reply);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setError("Copie impossible. Sélectionnez le texte et copiez-le à la main.");
     }
   }
 
+  const status = loading
+    ? "Rédaction en cours."
+    : reply
+      ? "Réponse proposée prête."
+      : "";
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-6 sm:px-8 sm:py-10">
-      <header className="flex items-baseline justify-between gap-4 border-b border-ink pb-4">
-        <span className="font-mono text-[11px] uppercase tracking-[0.22em]">
-          Plume
-        </span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-          Réponses aux avis clients
-        </span>
+    <div className="flex min-h-full flex-1 flex-col">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 items-center justify-center bg-primary font-heading text-base font-semibold text-on-primary"
+            >
+              P
+            </span>
+            <span className="font-heading text-xl font-semibold tracking-tight">
+              Plume
+            </span>
+          </div>
+          <span className="hidden text-sm text-muted-foreground sm:block">
+            Assistant de réponses aux avis clients
+          </span>
+        </div>
       </header>
 
-      <section className="grid gap-5 border-b border-rule py-8 md:grid-cols-[1.3fr_1fr] md:items-end md:gap-10">
-        <h1 className="font-display text-5xl leading-[0.95] tracking-tight sm:text-6xl">
-          Un brouillon de réponse
-          <br />
-          pour <em className="italic text-accent">chaque avis</em>.
-        </h1>
-        <p className="max-w-sm font-serif text-base leading-relaxed text-ink/75 md:justify-self-end md:text-right">
-          Collez l’avis reçu, choisissez la note et le ton. Plume propose une
-          réponse prête à relire et à envoyer.
-        </p>
-      </section>
-
-      <main className="grid flex-1 gap-10 py-8 md:grid-cols-[1.05fr_0.95fr] md:gap-14">
-        <form onSubmit={submit} className="flex flex-col gap-7">
-          <div>
-            <label
-              htmlFor="business"
-              className="mb-2 flex items-baseline gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
-            >
-              <span className="text-accent">01</span> Nom du commerce
-              <span className="normal-case tracking-normal">(facultatif)</span>
-            </label>
-            <input
-              id="business"
-              value={businessName}
-              onChange={(event) => setBusinessName(event.target.value)}
-              maxLength={MAX_NAME_LENGTH}
-              placeholder="Le Bistrot Cardamome"
-              className="w-full border-0 border-b border-rule bg-transparent pb-2 font-serif text-xl outline-none placeholder:text-ink/25 focus:border-ink"
-            />
-          </div>
-
-          <fieldset>
-            <legend className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-              <span className="text-accent">02</span> Note du client
-            </legend>
-            <div
-              className="flex items-center gap-1"
-              role="radiogroup"
-              aria-label="Note du client"
-            >
-              {RATINGS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={rating === value}
-                  aria-label={`${value} étoile${value > 1 ? "s" : ""} sur 5`}
-                  onClick={() => setRating(value)}
-                  className={`pb-1 font-serif text-3xl leading-none transition-colors ${
-                    value <= rating
-                      ? "text-accent"
-                      : "text-ink/20 hover:text-ink/40"
-                  }`}
-                >
-                  ★
-                </button>
-              ))}
-              <span className="ml-3 font-mono text-xs text-muted">
-                {rating} / 5
-              </span>
-            </div>
-          </fieldset>
-
-          <div>
-            <label
-              htmlFor="review"
-              className="mb-2 block font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
-            >
-              <span className="text-accent">03</span> Avis reçu
-            </label>
-            <textarea
-              id="review"
-              value={review}
-              onChange={(event) => setReview(event.target.value)}
-              maxLength={MAX_REVIEW_LENGTH}
-              rows={5}
-              placeholder="Collez ici l’avis laissé par votre client…"
-              className="w-full resize-y border border-rule bg-paper-light p-3 font-serif text-lg leading-relaxed outline-none placeholder:text-ink/30 focus:border-ink"
-            />
-            <p className="mt-1 text-right font-mono text-[10px] text-muted">
-              {review.length} / {MAX_REVIEW_LENGTH}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
+        <section className="grid gap-6 border-b border-border py-10 lg:grid-cols-12 lg:items-end lg:gap-8 lg:py-14">
+          <div className="lg:col-span-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+              Pour les commerces
             </p>
+            <h1 className="mt-3 font-heading text-3xl font-semibold leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">
+              Répondez à vos avis clients en quelques secondes.
+            </h1>
           </div>
+          <p className="text-base leading-relaxed text-muted-foreground lg:col-span-5">
+            Collez un avis reçu, indiquez la note et choisissez le ton. Plume
+            rédige un brouillon de réponse que vous pouvez ajuster avant de
+            l’envoyer.
+          </p>
+        </section>
 
-          <fieldset>
-            <legend className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-              <span className="text-accent">04</span> Ton de la réponse
-            </legend>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {TONES.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={tone === option.value}
-                  onClick={() => setTone(option.value)}
-                  title={option.hint}
-                  className={`border-b pb-0.5 font-mono text-xs uppercase tracking-[0.14em] transition-colors ${
-                    tone === option.value
-                      ? "border-accent text-ink"
-                      : "border-transparent text-muted hover:text-ink"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
+        <section
+          aria-label="Comment ça marche"
+          className="grid gap-6 border-b border-border py-8 sm:grid-cols-3 sm:gap-8"
+        >
+          {FEATURES.map((feature) => (
+            <div key={feature.number}>
+              <p className="font-heading text-xs font-semibold tracking-[0.14em] text-primary">
+                {feature.number}
+              </p>
+              <h2 className="mt-2 font-heading text-base font-semibold">
+                {feature.title}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {feature.text}
+              </p>
             </div>
-          </fieldset>
+          ))}
+        </section>
 
-          {error && (
-            <p
-              role="alert"
-              className="border-l-2 border-accent pl-3 font-mono text-xs leading-relaxed text-accent"
-            >
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="self-start bg-ink px-6 py-3 font-mono text-xs uppercase tracking-[0.18em] text-paper-light transition-colors hover:bg-accent disabled:opacity-50"
+        <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:gap-8">
+          <form
+            noValidate
+            onSubmit={submit}
+            className="border border-border bg-card p-5 sm:p-8 lg:col-span-7"
           >
-            {loading ? "Rédaction…" : "Rédiger la réponse"}
-          </button>
-
-          <div className="border-t border-rule pt-5">
-            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-              Ou partir d’un exemple
+            <h2 className="font-heading text-xl font-semibold">
+              L’avis client
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Renseignez l’avis reçu, puis choisissez le ton de la réponse.
             </p>
-            <ol className="flex flex-col">
-              {EXAMPLE_REVIEWS.map((example, index) => (
-                <li
-                  key={example.review}
-                  className="border-b border-rule/70 last:border-b-0"
-                >
+
+            <div className="mt-6 flex flex-col gap-6">
+              <div>
+                <label htmlFor="business" className="text-sm font-medium">
+                  Nom du commerce{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (facultatif)
+                  </span>
+                </label>
+                <input
+                  ref={businessRef}
+                  id="business"
+                  value={businessName}
+                  onChange={(event) => {
+                    setBusinessName(event.target.value);
+                    clearProblem("businessName");
+                  }}
+                  maxLength={MAX_NAME_LENGTH}
+                  autoComplete="organization"
+                  placeholder="Le Bistrot Cardamome"
+                  aria-invalid={nameProblem ? true : undefined}
+                  aria-describedby={nameProblem ? "business-error" : undefined}
+                  className={`${FIELD_STYLES} h-12`}
+                />
+                {nameProblem && (
+                  <p
+                    id="business-error"
+                    role="alert"
+                    className="mt-2 text-sm text-destructive"
+                  >
+                    {nameProblem.message}
+                  </p>
+                )}
+              </div>
+
+              <fieldset aria-describedby={ratingProblem ? "rating-error" : undefined}>
+                <legend className="text-sm font-medium">
+                  Note du client
+                </legend>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {RATINGS.map((value) => (
+                    <label key={value} className="cursor-pointer">
+                      <input
+                        ref={value === 1 ? firstStarRef : undefined}
+                        type="radio"
+                        name="rating"
+                        value={value}
+                        checked={rating === value}
+                        onChange={() => {
+                          setRating(value);
+                          clearProblem("rating");
+                        }}
+                        aria-label={`${value} étoile${value > 1 ? "s" : ""} sur 5`}
+                        className="peer sr-only"
+                      />
+                      <span
+                        className={`flex h-11 w-11 items-center justify-center border transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${
+                          value <= rating
+                            ? "border-primary bg-primary text-on-primary"
+                            : "border-border bg-card text-muted-foreground hover:border-primary"
+                        }`}
+                      >
+                        <StarIcon className="h-5 w-5" />
+                      </span>
+                    </label>
+                  ))}
+                  <span
+                    aria-hidden="true"
+                    className="ml-2 text-sm text-muted-foreground"
+                  >
+                    {rating} / 5
+                  </span>
+                </div>
+                {ratingProblem && (
+                  <p
+                    id="rating-error"
+                    role="alert"
+                    className="mt-2 text-sm text-destructive"
+                  >
+                    {ratingProblem.message}
+                  </p>
+                )}
+              </fieldset>
+
+              <div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <label htmlFor="review" className="text-sm font-medium">
+                    Avis du client
+                  </label>
+                  <span className="text-xs text-muted-foreground">
+                    {review.length} / {MAX_REVIEW_LENGTH} caractères
+                  </span>
+                </div>
+                <textarea
+                  ref={reviewRef}
+                  id="review"
+                  value={review}
+                  onChange={(event) => {
+                    setReview(event.target.value);
+                    clearProblem("review");
+                  }}
+                  maxLength={MAX_REVIEW_LENGTH}
+                  rows={5}
+                  placeholder="Collez ici l’avis laissé par votre client…"
+                  aria-invalid={reviewProblem ? true : undefined}
+                  aria-describedby={reviewProblem ? "review-error" : undefined}
+                  className={`${FIELD_STYLES} resize-y py-3 leading-relaxed`}
+                />
+                {reviewProblem && (
+                  <p
+                    id="review-error"
+                    role="alert"
+                    className="mt-2 text-sm text-destructive"
+                  >
+                    {reviewProblem.message}
+                  </p>
+                )}
+              </div>
+
+              <fieldset>
+                <legend className="text-sm font-medium">
+                  Ton de la réponse
+                </legend>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {TONES.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={tone === option.value}
+                      onClick={() => setTone(option.value)}
+                      className={`h-12 cursor-pointer border px-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                        tone === option.value
+                          ? "border-primary bg-primary text-on-primary"
+                          : "border-border bg-card text-foreground hover:border-primary hover:bg-muted"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {TONES.find((option) => option.value === tone)?.hint}.
+                </p>
+              </fieldset>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-2 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 bg-accent px-6 text-base font-semibold text-on-accent transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                {loading && (
+                  <SpinnerIcon className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                )}
+                {loading ? "Rédaction en cours…" : "Rédiger la réponse"}
+              </button>
+            </div>
+
+            <div className="mt-8 border-t border-border pt-6">
+              <p className="text-sm font-medium">Ou partir d’un exemple</p>
+              <div className="mt-3 flex flex-col gap-2">
+                {EXAMPLE_REVIEWS.map((example) => (
                   <button
+                    key={example.review}
                     type="button"
                     onClick={() => loadExample(example)}
-                    className="group flex w-full items-baseline gap-4 py-2.5 text-left"
+                    className="cursor-pointer border border-border bg-card p-3 text-left transition-colors duration-200 hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
-                    <span className="font-mono text-[11px] text-muted">
-                      {String(index + 1).padStart(2, "0")}
+                    <span className="flex items-baseline gap-2">
+                      <span className="font-heading text-xs font-semibold text-primary">
+                        {example.rating}/5
+                      </span>
+                      <span className="text-sm font-medium">
+                        {example.businessName}
+                      </span>
                     </span>
-                    <span className="font-serif text-[15px] leading-snug text-ink/80 group-hover:text-accent">
-                      {example.rating}★ {example.businessName} —{" "}
-                      <span className="italic">{example.review}</span>
+                    <span className="mt-1 line-clamp-2 block text-sm leading-relaxed text-muted-foreground">
+                      {example.review}
                     </span>
                   </button>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </form>
-
-        <section className="flex min-h-[320px] flex-col md:border-l md:border-rule md:pl-10">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-              Brouillon
-            </h2>
-            {reply && (
-              <button
-                type="button"
-                onClick={copyReply}
-                className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent underline underline-offset-4 hover:text-ink"
-              >
-                {copied ? "Copié" : "Copier"}
-              </button>
-            )}
-          </div>
-
-          {loading ? (
-            <p className="font-serif text-lg italic text-muted">
-              Plume rédige une réponse…
-            </p>
-          ) : reply ? (
-            <>
-              <textarea
-                aria-label="Réponse proposée"
-                value={reply}
-                onChange={(event) => setReply(event.target.value)}
-                rows={9}
-                className="w-full flex-1 resize-y border border-rule bg-paper-light p-4 font-serif text-lg leading-[1.7] outline-none focus:border-ink"
-              />
-              <p className="mt-3 font-mono text-[10px] leading-relaxed text-muted">
-                Relisez et ajustez avant d’envoyer. L’IA peut se tromper.
-              </p>
-            </>
-          ) : (
-            <div className="flex flex-1 flex-col items-start justify-center gap-4">
-              <span aria-hidden className="font-serif text-4xl text-accent">
-                ❦
-              </span>
-              <p className="max-w-xs font-serif text-xl italic leading-relaxed text-ink/70">
-                La réponse apparaîtra ici, prête à être modifiée.
-              </p>
+                ))}
+              </div>
             </div>
-          )}
-        </section>
+          </form>
+
+          <section
+            aria-labelledby="result-title"
+            className="flex min-h-[420px] flex-col border border-border bg-card p-5 sm:p-8 lg:col-span-5"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <h2
+                id="result-title"
+                className="font-heading text-xl font-semibold"
+              >
+                Réponse proposée
+              </h2>
+              {reply && !loading && (
+                <button
+                  type="button"
+                  onClick={copyReply}
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 border border-border px-3 text-sm font-medium transition-colors duration-200 hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  {copied ? (
+                    <CheckIcon className="h-4 w-4 text-accent" />
+                  ) : (
+                    <CopyIcon className="h-4 w-4" />
+                  )}
+                  <span aria-live="polite">{copied ? "Copié" : "Copier"}</span>
+                </button>
+              )}
+            </div>
+
+            <p className="sr-only" role="status" aria-live="polite">
+              {status}
+            </p>
+
+            {error && (
+              <p
+                role="alert"
+                className="mt-4 border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
+
+            {loading ? (
+              <div
+                aria-busy="true"
+                className="mt-5 flex flex-1 flex-col gap-3"
+              >
+                <div className="h-4 w-full animate-pulse bg-muted motion-reduce:animate-none" />
+                <div className="h-4 w-11/12 animate-pulse bg-muted motion-reduce:animate-none" />
+                <div className="h-4 w-4/5 animate-pulse bg-muted motion-reduce:animate-none" />
+                <div className="h-4 w-full animate-pulse bg-muted motion-reduce:animate-none" />
+                <div className="h-4 w-2/3 animate-pulse bg-muted motion-reduce:animate-none" />
+              </div>
+            ) : reply ? (
+              <>
+                <textarea
+                  aria-label="Réponse proposée"
+                  value={reply}
+                  onChange={(event) => setReply(event.target.value)}
+                  rows={9}
+                  className="mt-5 min-h-[240px] w-full flex-1 resize-y border border-border bg-background p-4 text-base leading-relaxed text-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                />
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  Vous pouvez modifier ce texte avant de l’envoyer. Relisez-le
+                  toujours avant publication.
+                </p>
+              </>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 py-12 text-center">
+                <DocumentIcon className="h-8 w-8 text-muted-foreground" />
+                <p className="font-medium">La réponse apparaîtra ici</p>
+                <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+                  Remplissez le formulaire, puis cliquez sur « Rédiger la
+                  réponse ».
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
       </main>
 
-      <footer className="flex flex-col gap-1 border-t border-ink pt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:flex-row sm:justify-between">
-        <span>Plume · Propulsé par Gemini</span>
-        <span>Aucun avis n’est enregistré</span>
+      <footer className="border-t border-border bg-card">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <span>Plume — brouillons de réponses aux avis clients</span>
+          <span>Propulsé par Gemini · Aucun avis n’est enregistré</span>
+        </div>
       </footer>
     </div>
   );
