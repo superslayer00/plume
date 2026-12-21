@@ -25,7 +25,7 @@ export function extractReply(payload: GeminiPayload): string {
     .join("")
     .trim();
   if (!text) {
-    throw new Error("L’IA n’a pas renvoyé de réponse. Réessayez.");
+    throw new Error("Aucune réponse n’a été produite. Réessayez.");
   }
   return text;
 }
@@ -47,7 +47,7 @@ export async function generateReply(input: ReviewInput): Promise<string> {
   );
   if (!response.ok) {
     throw new Error(
-      `Le service IA a refusé la demande (code ${response.status}). Réessayez dans un instant.`,
+      `Le service n’a pas répondu correctement (code ${response.status}). Réessayez dans un instant.`,
     );
   }
   return extractReply(await response.json());

@@ -27,10 +27,10 @@ describe("extractReply", () => {
   });
 
   it("lève une erreur si la réponse est vide", () => {
-    expect(() => extractReply({})).toThrow(/pas renvoyé de réponse/);
+    expect(() => extractReply({})).toThrow(/Aucune réponse/);
     expect(() =>
       extractReply({ candidates: [{ content: { parts: [{ text: "  " }] } }] }),
-    ).toThrow(/pas renvoyé de réponse/);
+    ).toThrow(/Aucune réponse/);
   });
 });
 

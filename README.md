@@ -16,8 +16,10 @@ de sa note, puis propose une réponse prête à relire et à copier.
   texte de l'avis, ton de la réponse.
 - Appel à l'API Gemini (`gemini-3.5-flash-lite`) avec un prompt cadré : les
   règles interdisent les promesses commerciales et les détails inventés.
-- Réponse affichée dans une zone modifiable, avec un bouton « Copier ».
-- Trois exemples d'avis pour tester l'application en un clic.
+- Réponse affichée dans une zone modifiable, avec les boutons « Copier » et
+  « Proposer une autre réponse ».
+- Trois exemples d'avis pour tester l'application en un clic ; le formulaire
+  est pré-rempli avec le premier.
 - Validation côté client (avis trop court, trop long, note invalide).
 
 ## Stack

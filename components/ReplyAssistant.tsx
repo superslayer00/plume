@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { generateReply } from "@/lib/gemini";
 import {
@@ -20,7 +21,7 @@ const FEATURES = [
   {
     number: "01",
     title: "Un avis, une réponse",
-    text: "Collez l’avis reçu et obtenez un brouillon en quelques secondes.",
+    text: "Collez l’avis reçu et obtenez une réponse prête à relire en quelques secondes.",
   },
   {
     number: "02",
@@ -29,8 +30,8 @@ const FEATURES = [
   },
   {
     number: "03",
-    title: "Rien n’est enregistré",
-    text: "Aucun compte. Copiez le texte, ajustez-le, envoyez-le.",
+    title: "Vous gardez la main",
+    text: "Relisez, modifiez, copiez. Le texte final reste le vôtre.",
   },
 ];
 
@@ -85,6 +86,26 @@ function CheckIcon({ className }: { className?: string }) {
   );
 }
 
+function RefreshIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M20 11a8 8 0 0 0-14.6-3.4L4 9" />
+      <path d="M4 5v4h4" />
+      <path d="M4 13a8 8 0 0 0 14.6 3.4L20 15" />
+      <path d="M20 19v-4h-4" />
+    </svg>
+  );
+}
+
 function DocumentIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -129,12 +150,28 @@ function SpinnerIcon({ className }: { className?: string }) {
   );
 }
 
+function Stars({ value, className }: { value: number; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-0.5 ${className ?? ""}`}>
+      {RATINGS.map((n) => (
+        <StarIcon
+          key={n}
+          className={`h-3.5 w-3.5 ${n <= value ? "text-primary" : "text-border"}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+const FIRST_EXAMPLE = EXAMPLE_REVIEWS[0];
+
 export default function ReplyAssistant() {
-  const [businessName, setBusinessName] = useState("");
-  const [rating, setRating] = useState(5);
-  const [review, setReview] = useState("");
-  const [tone, setTone] = useState<Tone>("professionnel");
+  const [businessName, setBusinessName] = useState(FIRST_EXAMPLE.businessName);
+  const [rating, setRating] = useState(FIRST_EXAMPLE.rating);
+  const [review, setReview] = useState(FIRST_EXAMPLE.review);
+  const [tone, setTone] = useState<Tone>(FIRST_EXAMPLE.tone);
   const [reply, setReply] = useState("");
+  const [asked, setAsked] = useState<ReviewInput | null>(null);
   const [problem, setProblem] = useState<ReviewProblem | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -158,12 +195,32 @@ export default function ReplyAssistant() {
     setReview(example.review);
     setTone(example.tone);
     setReply("");
+    setAsked(null);
     setProblem(null);
     setError("");
     setCopied(false);
   }
 
-  async function submit(event: FormEvent) {
+  async function generate(input: ReviewInput) {
+    setProblem(null);
+    setError("");
+    setCopied(false);
+    setLoading(true);
+    try {
+      setReply(await generateReply(input));
+      setAsked(input);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Une erreur est survenue. Réessayez.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function submit(event: FormEvent) {
     event.preventDefault();
     const input: ReviewInput = { businessName, rating, review, tone };
     const found = validateReview(input);
@@ -174,22 +231,11 @@ export default function ReplyAssistant() {
       else firstStarRef.current?.focus();
       return;
     }
+    void generate(input);
+  }
 
-    setProblem(null);
-    setError("");
-    setCopied(false);
-    setLoading(true);
-    try {
-      setReply(await generateReply(input));
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Une erreur est survenue. Réessayez.",
-      );
-    } finally {
-      setLoading(false);
-    }
+  function regenerate() {
+    if (asked) void generate(asked);
   }
 
   async function copyReply() {
@@ -205,14 +251,14 @@ export default function ReplyAssistant() {
   const status = loading
     ? "Rédaction en cours."
     : reply
-      ? "Réponse proposée prête."
+      ? "Réponse prête."
       : "";
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
               className="flex h-8 w-8 items-center justify-center bg-primary font-heading text-base font-semibold text-on-primary"
@@ -222,56 +268,116 @@ export default function ReplyAssistant() {
             <span className="font-heading text-xl font-semibold tracking-tight">
               Plume
             </span>
-          </div>
-          <span className="hidden text-sm text-muted-foreground sm:block">
-            Assistant de réponses aux avis clients
-          </span>
+          </Link>
+          <nav aria-label="Navigation" className="flex items-center gap-6 text-sm">
+            <a
+              href="#comment"
+              className="hidden text-muted-foreground transition-colors duration-200 hover:text-foreground sm:inline"
+            >
+              Comment ça marche
+            </a>
+            <a
+              href="#formulaire"
+              className="inline-flex h-10 items-center bg-primary px-4 font-medium text-on-primary transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Rédiger une réponse
+            </a>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6 lg:px-8">
-        <section className="grid gap-6 border-b border-border py-10 lg:grid-cols-12 lg:items-end lg:gap-8 lg:py-14">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 sm:px-6 lg:px-8">
+        <section className="grid gap-10 border-b border-border py-12 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-20">
           <div className="lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              Pour les commerces
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+              Avis clients
             </p>
-            <h1 className="mt-3 font-heading text-3xl font-semibold leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">
+            <h1 className="mt-4 font-heading text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
               Répondez à vos avis clients en quelques secondes.
             </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
+              Collez un avis reçu, indiquez la note et choisissez le ton.
+              Plume vous propose une réponse à relire, ajuster, puis copier.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <a
+                href="#formulaire"
+                className="inline-flex h-12 cursor-pointer items-center bg-accent px-6 text-base font-semibold text-on-accent transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                Essayer maintenant
+              </a>
+              <a
+                href="#comment"
+                className="inline-flex h-12 cursor-pointer items-center border border-border bg-card px-6 text-base font-medium transition-colors duration-200 hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                Voir comment ça marche
+              </a>
+            </div>
           </div>
-          <p className="text-base leading-relaxed text-muted-foreground lg:col-span-5">
-            Collez un avis reçu, indiquez la note et choisissez le ton. Plume
-            rédige un brouillon de réponse que vous pouvez ajuster avant de
-            l’envoyer.
-          </p>
+
+          <div className="lg:col-span-5">
+            <figure className="border border-border bg-card p-6">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Avis reçu
+                </span>
+                <Stars value={2} />
+              </div>
+              <blockquote className="mt-4">
+                <p className="font-heading text-lg font-medium leading-snug">
+                  « La cuisine était bonne mais l’attente a été très longue :
+                  40 minutes pour deux plats. »
+                </p>
+                <figcaption className="mt-3 text-sm text-muted-foreground">
+                  Client du Bistrot Cardamome
+                </figcaption>
+              </blockquote>
+              <div className="mt-5 border-t border-border pt-5">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+                  Votre réponse
+                </span>
+                <p className="mt-3 text-base leading-relaxed">
+                  Merci d’avoir pris le temps de partager votre expérience.
+                  Nous sommes désolés pour cette attente de 40 minutes, qui ne
+                  reflète pas le service que nous souhaitons offrir. Nous
+                  en avons discuté en équipe et espérons vous accueillir dans
+                  de meilleures conditions.
+                </p>
+              </div>
+            </figure>
+          </div>
         </section>
 
         <section
+          id="comment"
           aria-label="Comment ça marche"
-          className="grid gap-6 border-b border-border py-8 sm:grid-cols-3 sm:gap-8"
+          className="grid scroll-mt-4 gap-8 border-b border-border py-10 sm:grid-cols-3"
         >
           {FEATURES.map((feature) => (
-            <div key={feature.number}>
+            <div key={feature.number} className="border-t-2 border-primary pt-4">
               <p className="font-heading text-xs font-semibold tracking-[0.14em] text-primary">
                 {feature.number}
               </p>
-              <h2 className="mt-2 font-heading text-base font-semibold">
+              <h2 className="mt-2 font-heading text-lg font-semibold">
                 {feature.title}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 {feature.text}
               </p>
             </div>
           ))}
         </section>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <div
+          id="formulaire"
+          className="mt-10 grid scroll-mt-4 gap-6 lg:grid-cols-12 lg:gap-8"
+        >
           <form
             noValidate
             onSubmit={submit}
             className="border border-border bg-card p-5 sm:p-8 lg:col-span-7"
           >
-            <h2 className="font-heading text-xl font-semibold">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight">
               L’avis client
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -463,28 +569,41 @@ export default function ReplyAssistant() {
 
           <section
             aria-labelledby="result-title"
-            className="flex min-h-[420px] flex-col border border-border bg-card p-5 sm:p-8 lg:col-span-5"
+            className="flex min-h-[500px] flex-col border border-border bg-card p-5 sm:p-8 lg:col-span-5"
           >
             <div className="flex items-center justify-between gap-4">
               <h2
                 id="result-title"
-                className="font-heading text-xl font-semibold"
+                className="font-heading text-2xl font-semibold tracking-tight"
               >
-                Réponse proposée
+                Votre réponse
               </h2>
               {reply && !loading && (
-                <button
-                  type="button"
-                  onClick={copyReply}
-                  className="inline-flex h-10 cursor-pointer items-center gap-2 border border-border px-3 text-sm font-medium transition-colors duration-200 hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {copied ? (
-                    <CheckIcon className="h-4 w-4 text-accent" />
-                  ) : (
-                    <CopyIcon className="h-4 w-4" />
-                  )}
-                  <span aria-live="polite">{copied ? "Copié" : "Copier"}</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={regenerate}
+                    aria-label="Proposer une autre réponse"
+                    title="Proposer une autre réponse"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-border transition-colors duration-200 hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <RefreshIcon className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={copyReply}
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 border border-border px-3 text-sm font-medium transition-colors duration-200 hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    {copied ? (
+                      <CheckIcon className="h-4 w-4 text-accent" />
+                    ) : (
+                      <CopyIcon className="h-4 w-4" />
+                    )}
+                    <span aria-live="polite">
+                      {copied ? "Copié" : "Copier"}
+                    </span>
+                  </button>
+                </div>
               )}
             </div>
 
@@ -514,17 +633,34 @@ export default function ReplyAssistant() {
               </div>
             ) : reply ? (
               <>
+                {asked && (
+                  <div className="mt-4 border-l-2 border-primary bg-muted px-4 py-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        {asked.businessName.trim() || "Avis client"}
+                      </span>
+                      <Stars value={asked.rating} />
+                    </div>
+                    <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                      {asked.review}
+                    </p>
+                  </div>
+                )}
                 <textarea
-                  aria-label="Réponse proposée"
+                  aria-label="Votre réponse"
                   value={reply}
                   onChange={(event) => setReply(event.target.value)}
                   rows={9}
-                  className="mt-5 min-h-[240px] w-full flex-1 resize-y border border-border bg-background p-4 text-base leading-relaxed text-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="mt-4 min-h-[240px] w-full flex-1 resize-y border border-border bg-background p-4 text-base leading-relaxed text-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 />
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  Vous pouvez modifier ce texte avant de l’envoyer. Relisez-le
-                  toujours avant publication.
-                </p>
+                <div className="mt-3 flex items-center justify-between gap-4">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Relisez et ajustez le texte avant de l’envoyer.
+                  </p>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {reply.length} caractères
+                  </span>
+                </div>
               </>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 py-12 text-center">
@@ -541,9 +677,19 @@ export default function ReplyAssistant() {
       </main>
 
       <footer className="border-t border-border bg-card">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <span>Plume — brouillons de réponses aux avis clients</span>
-          <span>Propulsé par Gemini · Aucun avis n’est enregistré</span>
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="flex h-5 w-5 items-center justify-center bg-primary font-heading text-[11px] font-semibold text-on-primary"
+            >
+              P
+            </span>
+            <span className="font-heading font-semibold text-foreground">
+              Plume
+            </span>
+          </span>
+          <span>© 2026 Plume</span>
         </div>
       </footer>
     </div>
