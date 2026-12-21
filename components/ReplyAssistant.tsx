@@ -67,34 +67,37 @@ export default function ReplyAssistant() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 sm:py-12">
-      <header className="mb-8 flex items-center gap-3">
-        <span
-          aria-hidden
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-700 font-serif text-2xl font-bold text-white"
-        >
-          P
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-6 sm:px-8 sm:py-10">
+      <header className="flex items-baseline justify-between gap-4 border-b border-ink pb-4">
+        <span className="font-mono text-[11px] uppercase tracking-[0.22em]">
+          Plume
         </span>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Plume</h1>
-          <p className="text-sm text-slate-600">
-            Répondez aux avis de vos clients, sans blocage de page blanche.
-          </p>
-        </div>
+        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+          Réponses aux avis clients
+        </span>
       </header>
 
-      <main className="grid flex-1 gap-6 md:grid-cols-2">
-        <form
-          onSubmit={submit}
-          className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
-        >
+      <section className="grid gap-5 border-b border-rule py-8 md:grid-cols-[1.3fr_1fr] md:items-end md:gap-10">
+        <h1 className="font-display text-5xl leading-[0.95] tracking-tight sm:text-6xl">
+          Un brouillon de réponse
+          <br />
+          pour <em className="italic text-accent">chaque avis</em>.
+        </h1>
+        <p className="max-w-sm font-serif text-base leading-relaxed text-ink/75 md:justify-self-end md:text-right">
+          Collez l’avis reçu, choisissez la note et le ton. Plume propose une
+          réponse prête à relire et à envoyer.
+        </p>
+      </section>
+
+      <main className="grid flex-1 gap-10 py-8 md:grid-cols-[1.05fr_0.95fr] md:gap-14">
+        <form onSubmit={submit} className="flex flex-col gap-7">
           <div>
             <label
               htmlFor="business"
-              className="mb-1 block text-sm font-medium"
+              className="mb-2 flex items-baseline gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
             >
-              Nom du commerce{" "}
-              <span className="font-normal text-slate-500">(optionnel)</span>
+              <span className="text-accent">01</span> Nom du commerce
+              <span className="normal-case tracking-normal">(facultatif)</span>
             </label>
             <input
               id="business"
@@ -102,15 +105,19 @@ export default function ReplyAssistant() {
               onChange={(event) => setBusinessName(event.target.value)}
               maxLength={MAX_NAME_LENGTH}
               placeholder="Le Bistrot Cardamome"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              className="w-full border-0 border-b border-rule bg-transparent pb-2 font-serif text-xl outline-none placeholder:text-ink/25 focus:border-ink"
             />
           </div>
 
           <fieldset>
-            <legend className="mb-1 block text-sm font-medium">
-              Note du client
+            <legend className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+              <span className="text-accent">02</span> Note du client
             </legend>
-            <div className="flex gap-1" role="radiogroup" aria-label="Note du client">
+            <div
+              className="flex items-center gap-1"
+              role="radiogroup"
+              aria-label="Note du client"
+            >
               {RATINGS.map((value) => (
                 <button
                   key={value}
@@ -119,22 +126,27 @@ export default function ReplyAssistant() {
                   aria-checked={rating === value}
                   aria-label={`${value} étoile${value > 1 ? "s" : ""} sur 5`}
                   onClick={() => setRating(value)}
-                  className={`h-9 w-9 rounded-lg border text-lg leading-none ${
+                  className={`pb-1 font-serif text-3xl leading-none transition-colors ${
                     value <= rating
-                      ? "border-amber-400 bg-amber-50 text-amber-500"
-                      : "border-slate-200 text-slate-300 hover:border-slate-300"
+                      ? "text-accent"
+                      : "text-ink/20 hover:text-ink/40"
                   }`}
                 >
                   ★
                 </button>
               ))}
+              <span className="ml-3 font-mono text-xs text-muted">
+                {rating} / 5
+              </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">{rating}/5</p>
           </fieldset>
 
           <div>
-            <label htmlFor="review" className="mb-1 block text-sm font-medium">
-              Avis du client
+            <label
+              htmlFor="review"
+              className="mb-2 block font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
+            >
+              <span className="text-accent">03</span> Avis reçu
             </label>
             <textarea
               id="review"
@@ -143,18 +155,18 @@ export default function ReplyAssistant() {
               maxLength={MAX_REVIEW_LENGTH}
               rows={5}
               placeholder="Collez ici l’avis laissé par votre client…"
-              className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              className="w-full resize-y border border-rule bg-paper-light p-3 font-serif text-lg leading-relaxed outline-none placeholder:text-ink/30 focus:border-ink"
             />
-            <p className="mt-1 text-right text-xs text-slate-500">
-              {review.length}/{MAX_REVIEW_LENGTH}
+            <p className="mt-1 text-right font-mono text-[10px] text-muted">
+              {review.length} / {MAX_REVIEW_LENGTH}
             </p>
           </div>
 
           <fieldset>
-            <legend className="mb-1 block text-sm font-medium">
-              Ton de la réponse
+            <legend className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+              <span className="text-accent">04</span> Ton de la réponse
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
               {TONES.map((option) => (
                 <button
                   key={option.value}
@@ -162,10 +174,10 @@ export default function ReplyAssistant() {
                   aria-pressed={tone === option.value}
                   onClick={() => setTone(option.value)}
                   title={option.hint}
-                  className={`rounded-full border px-4 py-2 text-sm ${
+                  className={`border-b pb-0.5 font-mono text-xs uppercase tracking-[0.14em] transition-colors ${
                     tone === option.value
-                      ? "border-indigo-700 bg-indigo-700 text-white"
-                      : "border-slate-300 hover:bg-slate-50"
+                      ? "border-accent text-ink"
+                      : "border-transparent text-muted hover:text-ink"
                   }`}
                 >
                   {option.label}
@@ -175,7 +187,10 @@ export default function ReplyAssistant() {
           </fieldset>
 
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p
+              role="alert"
+              className="border-l-2 border-accent pl-3 font-mono text-xs leading-relaxed text-accent"
+            >
               {error}
             </p>
           )}
@@ -183,73 +198,89 @@ export default function ReplyAssistant() {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-full bg-indigo-700 px-6 py-3 font-medium text-white hover:bg-indigo-600 disabled:opacity-60"
+            className="self-start bg-ink px-6 py-3 font-mono text-xs uppercase tracking-[0.18em] text-paper-light transition-colors hover:bg-accent disabled:opacity-50"
           >
-            {loading ? "Rédaction en cours…" : "Rédiger la réponse"}
+            {loading ? "Rédaction…" : "Rédiger la réponse"}
           </button>
 
-          <div className="border-t border-slate-200 pt-4">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-              Essayer avec un exemple
+          <div className="border-t border-rule pt-5">
+            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+              Ou partir d’un exemple
             </p>
-            <div className="flex flex-col gap-2">
-              {EXAMPLE_REVIEWS.map((example) => (
-                <button
+            <ol className="flex flex-col">
+              {EXAMPLE_REVIEWS.map((example, index) => (
+                <li
                   key={example.review}
-                  type="button"
-                  onClick={() => loadExample(example)}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-600 hover:border-indigo-300 hover:bg-indigo-50"
+                  className="border-b border-rule/70 last:border-b-0"
                 >
-                  {example.rating}★ · {example.businessName} ·{" "}
-                  <span className="text-slate-500">{example.review}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => loadExample(example)}
+                    className="group flex w-full items-baseline gap-4 py-2.5 text-left"
+                  >
+                    <span className="font-mono text-[11px] text-muted">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="font-serif text-[15px] leading-snug text-ink/80 group-hover:text-accent">
+                      {example.rating}★ {example.businessName} —{" "}
+                      <span className="italic">{example.review}</span>
+                    </span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </form>
 
-        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">Réponse proposée</h2>
+        <section className="flex min-h-[320px] flex-col md:border-l md:border-rule md:pl-10">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+              Brouillon
+            </h2>
             {reply && (
               <button
                 type="button"
                 onClick={copyReply}
-                className="rounded-full border border-slate-300 px-4 py-1.5 text-sm font-medium hover:bg-slate-50"
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent underline underline-offset-4 hover:text-ink"
               >
-                {copied ? "Copié !" : "Copier"}
+                {copied ? "Copié" : "Copier"}
               </button>
             )}
           </div>
 
           {loading ? (
-            <p className="text-slate-500">Plume rédige une réponse…</p>
+            <p className="font-serif text-lg italic text-muted">
+              Plume rédige une réponse…
+            </p>
           ) : reply ? (
             <>
               <textarea
                 aria-label="Réponse proposée"
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
-                rows={8}
-                className="w-full flex-1 resize-y rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 leading-relaxed outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+                rows={9}
+                className="w-full flex-1 resize-y border border-rule bg-paper-light p-4 font-serif text-lg leading-[1.7] outline-none focus:border-ink"
               />
-              <p className="mt-2 text-xs text-slate-500">
-                Vous pouvez modifier le texte avant de l’envoyer. Relisez-le
-                toujours avant publication.
+              <p className="mt-3 font-mono text-[10px] leading-relaxed text-muted">
+                Relisez et ajustez avant d’envoyer. L’IA peut se tromper.
               </p>
             </>
           ) : (
-            <p className="text-slate-500">
-              Choisissez un exemple ou collez un avis, puis cliquez sur «
-              Rédiger la réponse ». Le texte apparaîtra ici.
-            </p>
+            <div className="flex flex-1 flex-col items-start justify-center gap-4">
+              <span aria-hidden className="font-serif text-4xl text-accent">
+                ❦
+              </span>
+              <p className="max-w-xs font-serif text-xl italic leading-relaxed text-ink/70">
+                La réponse apparaîtra ici, prête à être modifiée.
+              </p>
+            </div>
           )}
         </section>
       </main>
 
-      <footer className="mt-8 text-center text-xs text-slate-500">
-        Plume utilise Gemini pour proposer un brouillon de réponse. Aucun avis
-        n’est enregistré sur le serveur.
+      <footer className="flex flex-col gap-1 border-t border-ink pt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:flex-row sm:justify-between">
+        <span>Plume · Propulsé par Gemini</span>
+        <span>Aucun avis n’est enregistré</span>
       </footer>
     </div>
   );
